@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Pause — 시장 뉴스를 천천히 읽는 자리</title>
+<style>
+  :root{
+    --red:#E3120B;--ink:#121212;--paper:#FBFBF9;--gray:#5A5A5A;--hair:#D9D9D6;
+    --calm:#1A6B5A;
+    --serif:Georgia,'Times New Roman',serif;
+    --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+  .topbar{height:6px;background:var(--red)}
+  header{border-bottom:2px solid var(--ink);padding:18px 0 0}
+  .masthead{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .logo{display:flex;align-items:center}
+  .logo .mark{background:var(--red);color:#fff;font-family:var(--serif);font-style:italic;font-weight:700;font-size:15px;padding:3px 9px;line-height:1.2}
+  .logo .name{font-family:var(--serif);font-weight:700;font-size:26px;letter-spacing:-.4px;margin-left:10px}
+  .dateline{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--gray)}
+  .tabs{display:flex;gap:0;margin-top:14px;border-top:1px solid var(--hair)}
+  .tab{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);background:none;border:none;
+    cursor:pointer;padding:12px 18px;border-bottom:3px solid transparent;font-family:var(--sans)}
+  .tab:hover{color:var(--red)}
+  .tab.active{border-bottom-color:var(--red);font-weight:700}
+
+  /* calm banner */
+  .calm-bar{border:1px solid var(--hair);border-left:4px solid var(--calm);padding:16px 20px;margin:26px 0 8px;
+    display:flex;align-items:flex-start;gap:14px;background:#fff}
+  .calm-bar .ic{color:var(--calm);font-family:var(--serif);font-style:italic;font-weight:700;font-size:19px;line-height:1.2;flex-shrink:0}
+  .calm-bar p{font-size:14px;color:#333;line-height:1.55}
+  .calm-bar p b{color:var(--ink)}
+
+  .toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin:22px 0 6px}
+  .toolbar .meta{font-size:12px;letter-spacing:.05em;color:var(--gray)}
+  .toolbar .meta .dot{color:var(--calm)}
+  .toolbar .meta .dot.stale{color:var(--red)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .controls button{font-size:12px;letter-spacing:.04em;border:1px solid var(--ink);background:none;color:var(--ink);
+    padding:7px 14px;cursor:pointer;font-family:var(--sans)}
+  .controls button:hover{background:var(--ink);color:var(--paper)}
+  .controls button.on{background:var(--calm);border-color:var(--calm);color:#fff}
+
+  .section-rule{border-bottom:2px solid var(--ink);margin-top:8px}
+
+  /* feed */
+  .feed{margin-top:4px}
+  .item{display:grid;grid-template-columns:80px 1fr;gap:0;border-bottom:1px solid var(--hair);padding:22px 0}
+  .item .rail{padding-right:18px;border-right:1px solid var(--hair)}
+  .item .src{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--red);font-weight:700}
+  .item .time{font-size:11px;color:var(--gray);margin-top:6px;font-variant-numeric:tabular-nums}
+  .item .body{padding-left:22px}
+  .item h3{font-family:var(--serif);font-size:20px;line-height:1.25;font-weight:700;letter-spacing:-.2px}
+  .item h3 a{color:var(--ink);text-decoration:none}
+  .item h3 a:hover{color:var(--red);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+  .item .dek{font-size:14px;color:#444;margin-top:8px;max-width:68ch;line-height:1.55}
+  .flag{display:inline-block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;font-weight:700;
+    color:var(--red);border:1px solid var(--red);padding:2px 7px;margin-top:10px;border-radius:1px}
+  .item.muted h3 a{color:#777}
+  .item.hidden-fomo{display:none}
+
+  .empty,.loading{padding:48px 0;text-align:center;color:var(--gray);font-size:15px}
+  .loading .pulse{font-family:var(--serif);font-style:italic;color:var(--calm)}
+  .err{border:1px solid var(--hair);border-left:4px solid var(--red);padding:18px 20px;margin-top:18px;font-size:14px;color:#333;background:#fff}
+  .err b{color:var(--ink)}
+
+  footer{border-top:2px solid var(--ink);padding:26px 0 50px;margin-top:36px}
+  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--gray)}
+  .foot .r{color:var(--red);font-family:var(--serif);font-style:italic;text-transform:none;letter-spacing:0}
+
+  @media(max-width:680px){
+    .item{grid-template-columns:1fr}
+    .item .rail{border-right:none;border-bottom:1px solid var(--hair);padding:0 0 10px;margin-bottom:12px;display:flex;gap:14px;align-items:baseline}
+    .item .time{margin-top:0}
+    .item .body{padding-left:0}
+    .tabs{overflow-x:auto}
+  }
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<header>
+  <div class="wrap">
+    <div class="masthead">
+      <div class="logo"><span class="mark">The</span><span class="name">Pause</span></div>
+      <div class="dateline">시장을 천천히 읽는 자리 · 라이브 피드</div>
+    </div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="market">시장 · Markets</button>
+      <button class="tab" data-cat="tech">테크 · Technology</button>
+      <button class="tab" data-cat="all">전체</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="calm-bar">
+    <span class="ic">¶</span>
+    <p><b>읽기 전에.</b> 헤드라인은 당신을 빠르게 움직이게 하려고 쓰입니다. 여기서는 “급등·폭발·놓치면 안 될” 같은 조급한 단어가 들어간 기사에 <b style="color:var(--red)">조급 신호</b>를 붙여 표시합니다. 천천히 읽어도 시장은 도망가지 않습니다.</p>
+  </div>
+
+  <div class="toolbar">
+    <div class="meta" id="meta"><span class="dot">●</span> 불러오는 중…</div>
+    <div class="controls">
+      <button id="calmToggle">조급 신호 가리기</button>
+      <button id="refreshBtn">새로고침</button>
+    </div>
+  </div>
+  <div class="section-rule"></div>
+
+  <div class="feed" id="feed">
+    <div class="loading"><span class="pulse">시장의 소음을 줄이는 중…</span></div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <span>The Pause · 라이브 RSS 취합</span>
+    <span class="r">덜 사는 편에 서서.</span>
+    <span>Bloomberg · FT · Economist · Hacker News</span>
+  </div>
+</footer>
+
+<script>
+/* ---------- Feed sources ---------- */
+const SOURCES = {
+  market: [
+    { name:"Bloomberg", url:"https://feeds.bloomberg.com/markets/news.rss" },
+    { name:"FT",        url:"https://www.ft.com/rss/home" },
+    { name:"Economist", url:"https://www.economist.com/finance-and-economics/rss.xml" },
+  ],
+  tech: [
+    { name:"Hacker News", url:"https://hnrss.org/frontpage" },
+  ],
+};
+
+/* CORS proxy fallback chain — tried in order until one works */
+const PROXIES = [
+  u => "https://api.allorigins.win/raw?url=" + encodeURIComponent(u),
+  u => "https://corsproxy.io/?url=" + encodeURIComponent(u),
+  u => "https://thingproxy.freeboard.io/fetch/" + u,
+];
+
+/* words that signal urgency / FOMO bait */
+const FOMO_WORDS = [
+  "surge","soar","plunge","crash","skyrocket","explode","rally","boom",
+  "soars","surges","plunges","soaring","surging","rockets","rocket",
+  "don't miss","fear of missing","record high","all-time high","frenzy",
+  "급등","폭등","폭락","대박","놓치","불장","떡상","역대 최고","사상 최고"
+];
+
+const state = { cat:"market", hideFomo:false, items:[], loadedAt:null };
+
+/* ---------- Fetch + parse ---------- */
+async function fetchViaProxies(url){
+  let lastErr;
+  for(const make of PROXIES){
+    try{
+      const res = await fetch(make(url), { cache:"no-store" });
+      if(!res.ok) throw new Error("HTTP "+res.status);
+      const text = await res.text();
+      if(text && text.length > 200) return text;
+      throw new Error("empty");
+    }catch(e){ lastErr=e; }
+  }
+  throw lastErr || new Error("all proxies failed");
+}
+
+function parseRss(xmlText, sourceName){
+  const out = [];
+  let doc;
+  try{ doc = new DOMParser().parseFromString(xmlText, "text/xml"); }
+  catch(e){ return out; }
+  if(doc.querySelector("parsererror")) return out;
+
+  const nodes = doc.querySelectorAll("item, entry");
+  nodes.forEach(n=>{
+    const get = sel => { const el=n.querySelector(sel); return el ? el.textContent.trim() : ""; };
+    let link = get("link");
+    if(!link){ const la=n.querySelector("link"); if(la) link=la.getAttribute("href")||""; }
+    const title = get("title");
+    let dek = get("description") || get("summary") || get("content");
+    dek = dek.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim().slice(0,180);
+    const date = get("pubDate") || get("published") || get("updated") || "";
+    if(title) out.push({ source:sourceName, title, link, dek, date:date?new Date(date):null });
+  });
+  return out;
+}
+
+function isFomo(it){
+  const hay = (it.title+" "+it.dek).toLowerCase();
+  return FOMO_WORDS.some(w => hay.includes(w.toLowerCase()));
+}
+
+function timeAgo(d){
+  if(!d || isNaN(d)) return "";
+  const mins = Math.round((Date.now()-d.getTime())/60000);
+  if(mins<1) return "방금";
+  if(mins<60) return mins+"분 전";
+  const h=Math.round(mins/60); if(h<24) return h+"시간 전";
+  return Math.round(h/24)+"일 전";
+}
+
+/* ---------- Render ---------- */
+function render(){
+  const feed = document.getElementById("feed");
+  const list = state.items
+    .filter(it => state.cat==="all" ? true : true) // already category-scoped on load
+    .sort((a,b)=> (b.date?b.date:0) - (a.date?a.date:0));
+
+  if(!list.length){
+    feed.innerHTML = '<div class="empty">표시할 기사가 없습니다. 새로고침을 눌러보세요.</div>';
+    return;
+  }
+  feed.innerHTML = list.map(it=>{
+    const fomo = isFomo(it);
+    const cls = ["item"];
+    if(fomo && state.hideFomo) cls.push("hidden-fomo");
+    if(fomo) cls.push("muted");
+    return `<article class="${cls.join(" ")}">
+      <div class="rail">
+        <div class="src">${it.source}</div>
+        <div class="time">${timeAgo(it.date)}</div>
+      </div>
+      <div class="body">
+        <h3><a href="${it.link}" target="_blank" rel="noopener noreferrer">${escapeHtml(it.title)}</a></h3>
+        ${it.dek? `<p class="dek">${escapeHtml(it.dek)}…</p>`:""}
+        ${fomo? `<span class="flag">조급 신호 · 천천히</span>`:""}
+      </div>
+    </article>`;
+  }).join("");
+}
+
+function escapeHtml(s){return s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+function setMeta(ok, msg){
+  const m=document.getElementById("meta");
+  const cls = ok? "dot":"dot stale";
+  m.innerHTML = `<span class="${cls}">●</span> ${msg}`;
+}
+
+/* ---------- Load ---------- */
+async function load(){
+  const feed=document.getElementById("feed");
+  feed.innerHTML='<div class="loading"><span class="pulse">시장의 소음을 줄이는 중…</span></div>';
+  setMeta(true,"불러오는 중…");
+
+  const cats = state.cat==="all" ? ["market","tech"] : [state.cat];
+  const srcs = cats.flatMap(c=>SOURCES[c]);
+  const results = await Promise.allSettled(
+    srcs.map(async s=>{ const xml=await fetchViaProxies(s.url); return parseRss(xml, s.name); })
+  );
+
+  let items=[], okCount=0, failNames=[];
+  results.forEach((r,i)=>{
+    if(r.status==="fulfilled" && r.value.length){ items=items.concat(r.value); okCount++; }
+    else failNames.push(srcs[i].name);
+  });
+
+  state.items=items; state.loadedAt=new Date();
+
+  if(!items.length){
+    feed.innerHTML = `<div class="err"><b>지금은 피드를 불러오지 못했어요.</b> 해외 매체 RSS는 가끔 접속이 막힙니다.
+      이건 조급해할 일이 아니에요 — 잠시 뒤 새로고침을 눌러보세요.
+      <br><br><span style="color:var(--gray);font-size:13px">실패한 소스: ${failNames.join(", ")||"전체"}</span></div>`;
+    setMeta(false,"불러오기 실패 · 잠시 후 다시");
+    return;
+  }
+  const fomoN = items.filter(isFomo).length;
+  setMeta(true, `${items.length}건 · 조급 신호 ${fomoN}건 · ${state.loadedAt.toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})} 기준`
+    + (failNames.length? ` · (${failNames.join(",")} 누락)`:""));
+  render();
+}
+
+/* ---------- Events ---------- */
+document.getElementById("tabs").addEventListener("click", e=>{
+  const b=e.target.closest(".tab"); if(!b) return;
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  b.classList.add("active");
+  state.cat=b.dataset.cat; load();
+});
+document.getElementById("refreshBtn").addEventListener("click", load);
+document.getElementById("calmToggle").addEventListener("click", function(){
+  state.hideFomo=!state.hideFomo;
+  this.classList.toggle("on", state.hideFomo);
+  this.textContent = state.hideFomo? "조급 신호 다시 보기" : "조급 신호 가리기";
+  render();
+});
+
+load();
+</script>
+</body>
+</html>
